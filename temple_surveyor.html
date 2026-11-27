@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temple Surveyor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1f0d;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:Georgia,serif;overflow:hidden}
+#app{position:relative;width:800px;height:560px;background:#0d1f0d;border:2px solid #4a7c3f;border-radius:8px;overflow:hidden}
+canvas{display:block}
+
+/* Screens */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center}
+.screen.show{display:flex}
+
+/* Main Menu */
+#menuScreen{background:linear-gradient(180deg,#0a1a0a 0%,#1a3020 50%,#2a1535 100%)}
+.game-title{font-size:48px;color:#d4a843;text-shadow:0 0 20px #d4a843,0 2px 4px #000;letter-spacing:4px;margin-bottom:8px}
+.game-sub{font-size:14px;color:#10da10;letter-spacing:2px;margin-bottom:40px}
+.menu-btn{background:linear-gradient(135deg,#2d4a1e,#3d6a2e);border:2px solid #5a9c3a;color:#d4f0a0;padding:14px 40px;font-size:18px;border-radius:6px;cursor:pointer;margin:8px;min-width:220px;font-family:Georgia,serif;transition:all 0.2s}
+.menu-btn:hover{background:linear-gradient(135deg,#3d6a2e,#5a9c3a);box-shadow:0 0 15px #5a9c3a60;transform:scale(1.05)}
+.deco{font-size:40px;margin-bottom:20px}
+
+/* Level Select */
+#levelScreen{background:linear-gradient(180deg,#0a1a0a,#1a2a1a)}
+.level-title{font-size:28px;color:#d4a843;margin-bottom:24px}
+.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:20px}
+.lvl-btn{background:linear-gradient(135deg,#2a3a1a,#3a5a2a);border:2px solid #4a7a2a;color:#a0d070;padding:14px 10px;font-size:13px;border-radius:6px;cursor:pointer;text-align:center;transition:all 0.2s;font-family:Georgia,serif}
+.lvl-btn:hover{background:linear-gradient(135deg,#3a5a2a,#5a8a3a);transform:scale(1.05)}
+.lvl-btn.locked{opacity:0.4;cursor:default;transform:none}
+.lvl-btn.done{border-color:#d4a843;color:#d4a843}
+.lvl-btn.done:after{content:" ✓"}
+.back-btn{background:transparent;border:1px solid #4a7a2a;color:#8ab88a;padding:8px 20px;font-size:14px;border-radius:4px;cursor:pointer;margin-top:10px;font-family:Georgia,serif}
+.back-btn:hover{color:#d4f0a0}
+
+/* HUD */
+#hud{position:absolute;bottom:0;left:0;right:0;height:130px;background:linear-gradient(0deg,#0a1a0a,#122012);border-top:2px solid #2a4a1a;padding:12px 20px;display:none}
+#hud.show{display:block}
+.hud-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.level-info{color:#d4a843;font-size:14px}
+.level-name{font-size:16px;font-weight:bold;color:#d4f0a0}
+.objective-box{background:#0a150a;border:1px solid #2a5a1a;border-radius:4px;padding:8px 12px;color:#90cc70;font-size:13px;flex:1;margin:0 15px;min-height:40px}
+.hud-btns{display:flex;gap:6px}
+.hud-btn{background:linear-gradient(135deg,#1a3010,#2a5020);border:1px solid #3a7030;color:#90cc70;padding:7px 12px;font-size:12px;border-radius:4px;cursor:pointer;font-family:Georgia,serif;transition:all 0.2s}
+.hud-btn:hover{background:linear-gradient(135deg,#2a5020,#3a7030);color:#d4f0a0}
+.hud-btn.measure-btn{background:linear-gradient(135deg,#2a2010,#4a4020);border-color:#8a7030;color:#d4a843;font-weight:bold}
+.hud-btn.measure-btn:hover{background:linear-gradient(135deg,#4a4020,#6a6030)}
+.hud-btn.measure-btn.disabled{opacity:0.4;cursor:default}
+.controls-hint{color:#3a6a2a;font-size:11px;text-align:center}
+
+/* Measure Overlay */
+#measureOverlay{position:absolute;inset:0;background:#000a;display:none;flex-direction:row;z-index:10}
+#measureOverlay.show{display:flex}
+.diagram-panel{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.info-panel{width:300px;background:linear-gradient(180deg,#0d1f0d,#0a1510);border-left:2px solid #2a5a1a;padding:20px;display:flex;flex-direction:column;gap:12px}
+.measure-title{color:#d4a843;font-size:18px;border-bottom:1px solid #2a5a1a;padding-bottom:8px}
+.given-data{background:#0a150a;border:1px solid #2a4a1a;border-radius:4px;padding:10px;font-size:13px;color:#90cc70;line-height:1.8}
+.given-data strong{color:#d4a843}
+.formula-box{background:#0d1808;border:1px solid #3a7030;border-radius:4px;padding:8px;font-size:13px;color:#a0d070;font-style:italic}
+.answer-row{display:flex;align-items:center;gap:8px}
+.answer-row label{color:#90cc70;font-size:14px;white-space:nowrap}
+#answerInput{background:#0a150a;border:2px solid #3a7030;color:#d4f0a0;padding:8px 10px;font-size:16px;border-radius:4px;width:110px;font-family:Georgia,serif;text-align:center}
+#answerInput:focus{outline:none;border-color:#d4a843;box-shadow:0 0 8px #d4a84350}
+.answer-unit{color:#8ab88a;font-size:14px}
+#submitBtn{background:linear-gradient(135deg,#2a5020,#4a8030);border:2px solid #5a9c40;color:#d4f0a0;padding:8px 16px;font-size:14px;border-radius:4px;cursor:pointer;font-family:Georgia,serif}
+#submitBtn:hover{background:linear-gradient(135deg,#4a8030,#6ab050)}
+#answerFeedback{font-size:13px;min-height:20px;color:#8ab88a}
+#answerFeedback.wrong{color:#e05050}
+#answerFeedback.correct{color:#70e070}
+.hint-area{font-size:12px;color:#5a8a5a;border-top:1px solid #1a3a1a;padding-top:10px}
+.hint-btn{background:transparent;border:1px solid #2a5a1a;color:#5a8a5a;padding:5px 10px;font-size:11px;border-radius:3px;cursor:pointer;margin-bottom:6px;font-family:Georgia,serif}
+.hint-btn:hover{color:#90cc70}
+#hintText{font-size:12px;color:#70aa70;line-height:1.5}
+.close-measure{background:transparent;border:1px solid #3a4a3a;color:#6a8a6a;padding:5px 12px;font-size:12px;border-radius:3px;cursor:pointer;align-self:flex-end;font-family:Georgia,serif}
+.close-measure:hover{color:#90aa90}
+
+/* Success popup */
+#successPop{position:absolute;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20}
+#successPop.show{display:flex}
+.success-box{background:linear-gradient(135deg,#0d2010,#1a3020);border:2px solid #d4a843;border-radius:12px;padding:30px 40px;text-align:center;max-width:380px}
+.success-emoji{font-size:50px;margin-bottom:12px}
+.success-title{font-size:24px;color:#d4a843;margin-bottom:8px}
+.success-text{font-size:14px;color:#90cc70;margin-bottom:20px;line-height:1.6}
+.next-btn{background:linear-gradient(135deg,#2a5020,#4a8030);border:2px solid #d4a843;color:#d4f0a0;padding:12px 30px;font-size:16px;border-radius:6px;cursor:pointer;font-family:Georgia,serif}
+.next-btn:hover{background:linear-gradient(135deg,#4a8030,#6ab050)}
+
+/* Intro popup */
+#introPop{position:absolute;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20}
+#introPop.show{display:flex}
+.intro-box{background:linear-gradient(135deg,#0d1a10,#1a2520);border:2px solid #3a7030;border-radius:10px;padding:24px 32px;text-align:center;max-width:420px}
+.intro-lvl{font-size:12px;color:#8ab88a;letter-spacing:2px;margin-bottom:4px}
+.intro-name{font-size:22px;color:#d4a843;margin-bottom:4px}
+.intro-topic{font-size:13px;color:#5a9c3a;margin-bottom:14px}
+.intro-text{font-size:14px;color:#90cc70;margin-bottom:18px;line-height:1.7;white-space:pre-line}
+.start-btn{background:linear-gradient(135deg,#2a4a1a,#3a7a2a);border:2px solid #5a9c3a;color:#d4f0a0;padding:10px 28px;font-size:15px;border-radius:6px;cursor:pointer;font-family:Georgia,serif}
+.start-btn:hover{background:linear-gradient(135deg,#3a7a2a,#5a9c3a)}
+
+/* Notebook popup */
+#notebookPop{position:absolute;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:15}
+#notebookPop.show{display:flex}
+.notebook-box{background:#1a1408;border:2px solid #6a5020;border-radius:8px;padding:24px;min-width:360px;max-width:500px;max-height:420px;overflow-y:auto}
+.notebook-box h3{color:#d4a843;margin-bottom:12px;font-size:18px}
+.nb-entry{background:#0d0f06;border-left:3px solid #5a7a2a;padding:8px 12px;margin-bottom:8px;font-size:13px;color:#a0c080;line-height:1.6;border-radius:0 4px 4px 0}
+.nb-entry strong{color:#d4c060}
+.nb-close{background:transparent;border:1px solid #4a4020;color:#8a7050;padding:6px 14px;font-size:12px;border-radius:3px;cursor:pointer;margin-top:10px;font-family:Georgia,serif}
+.nb-close:hover{color:#c0b080}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Canvas for game world -->
+  <canvas id="gameCanvas" width="800" height="430"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div>
+        <div class="level-info" id="hudLevelNum">ด่าน 1/10</div>
+        <div class="level-name" id="hudLevelName">THE STONE PILLAR</div>
+      </div>
+      <div class="objective-box" id="hudObjective">เดินไปยังจุดวัดมุม (⬥) แล้วกด SPACE</div>
+      <div class="hud-btns">
+        <button class="hud-btn measure-btn disabled" id="measureBtn" onclick="tryMeasure()">📐 วัดมุม</button>
+        <button class="hud-btn" onclick="showNotebook()">📒 สมุด</button>
+        <button class="hud-btn" onclick="showMenu()">⚙ เมนู</button>
+      </div>
+    </div>
+    <div class="controls-hint">↑↓←→ หรือ WASD เพื่อเดิน | SPACE วัดมุม (เมื่ออยู่ที่จุด ⬥)</div>
+  </div>
+
+  <!-- Main Menu -->
+  <div class="screen show" id="menuScreen">
+    <div class="deco">🏛️</div>
+    <div class="game-title">TEMPLE SURVEYOR</div>
+    <div class="game-sub">Measure the Ancient. Unlock the Unknown.</div>
+    <button class="menu-btn" onclick="goLevelSelect()">▶ เล่นเกม</button>
+    <button class="menu-btn" onclick="showHowToPlay()">❓ วิธีเล่น</button>
+  </div>
+
+  <!-- Level Select -->
+  <div class="screen" id="levelScreen">
+    <div class="level-title">🗺️ เลือกด่าน</div>
+    <div class="level-grid" id="levelGrid"></div>
+    <button class="back-btn" onclick="showMenu()">← กลับ</button>
+  </div>
+
+  <!-- Intro Popup -->
+  <div id="introPop">
+    <div class="intro-box">
+      <div class="intro-lvl" id="introLvlNum"></div>
+      <div class="intro-name" id="introName"></div>
+      <div class="intro-topic" id="introTopic"></div>
+      <div class="intro-text" id="introText"></div>
+      <button class="start-btn" onclick="startPlay()">เริ่มสำรวจ!</button>
+    </div>
+  </div>
+
+  <!-- Measure Overlay -->
+  <div id="measureOverlay">
+    <div class="diagram-panel">
+      <canvas id="diagCanvas" width="460" height="380"></canvas>
+    </div>
+    <div class="info-panel">
+      <div class="measure-title" id="mTitle">📐 การวัดมุม</div>
+      <div class="given-data" id="mGiven"></div>
+      <div class="formula-box" id="mFormula"></div>
+      <div class="answer-row">
+        <label>คำตอบ:</label>
+        <input type="number" id="answerInput" placeholder="?" step="0.01">
+        <span class="answer-unit" id="answerUnit">เมตร</span>
+      </div>
+      <button id="submitBtn" onclick="checkAnswer()">✓ ยืนยัน (Enter)</button>
+      <div id="answerFeedback"></div>
+      <div class="hint-area">
+        <button class="hint-btn" onclick="showHint()">💡 ขอคำใบ้</button>
+        <div id="hintText"></div>
+      </div>
+      <button class="close-measure" onclick="closeMeasure()">✕ ปิด</button>
+    </div>
+  </div>
+
+  <!-- Success Popup -->
+  <div id="successPop">
+    <div class="success-box">
+      <div class="success-emoji">🎉</div>
+      <div class="success-title">ถูกต้อง!</div>
+      <div class="success-text" id="successText"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextLevel()">ด่านต่อไป →</button>
+    </div>
+  </div>
+
+  <!-- Notebook -->
+  <div id="notebookPop">
+    <div class="notebook-box">
+      <h3>📒 สมุดบันทึกนักสำรวจ</h3>
+      <div id="nbEntries"></div>
+      <button class="nb-close" onclick="closeNotebook()">✕ ปิด</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== LEVEL DATA ==========
+const LEVELS = [
+  {
+    id:1, name:"THE STONE PILLAR", nameTH:"เสาหินหน้าประตูวิหาร", topic:"มุมเงยพื้นฐาน (tan 45°)",
+    intro:"เสาหินโบราณอยู่ตรงหน้า\nเดินไปยังจุดวัดมุม แล้วกด SPACE",
+    // Grid 16x9: 0=void, 1=floor, 2=grass, 3=wall, 4=water, 9=measurePt, 10=goal(locked), 11=goal(open), 5=pillar, 6=tree
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0],
+      [0,0,0,2,3,3,3,3,3,3,3,3,2,2,0,0],
+      [0,0,0,2,3,0,0,0,0,0,0,3,2,2,0,0],
+      [0,2,1,1,1,1,1,9,1,1,1,5,10,1,0,0],
+      [0,0,0,2,3,0,0,0,0,0,0,3,2,2,0,0],
+      [0,0,0,2,3,3,3,3,3,3,3,3,2,2,0,0],
+      [0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:7,y:4},
+    measure:{type:'elevation',angle:45,dist:20,heightObj:'เสาหิน'},
+    math:{ans:20,tol:0.5,formula:'h = d × tan θ',
+      steps:['h = 20 × tan 45°','h = 20 × 1','h = 20 เมตร'],
+      given:'ระยะห่าง = 20 ม., มุมเงย = 45°', find:'ความสูงเสาหิน'},
+    hints:['ใช้สูตร h = d × tan θ','tan 45° = 1','h = 20 × 1 = 20']
+  },
+  {
+    id:2, name:"THE INNER BELL TOWER", nameTH:"หอระฆังชั้นใน", topic:"มุมเงย 30°",
+    intro:"หอระฆังโบราณตั้งอยู่ตรงหน้า\nเดินไปยังจุดวัด แล้วคำนวณความสูง",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],
+      [0,2,6,2,2,2,2,2,2,2,2,2,2,6,2,0],
+      [0,2,2,1,1,1,1,1,1,1,1,1,1,2,2,0],
+      [0,2,2,1,0,0,0,0,0,0,0,0,1,2,2,0],
+      [0,1,1,9,0,0,0,0,0,5,0,0,10,1,1,0],
+      [0,2,2,1,0,0,0,0,0,0,0,0,1,2,2,0],
+      [0,2,6,2,2,2,2,2,2,2,2,2,2,6,2,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:5}, measureAt:{x:3,y:5},
+    measure:{type:'elevation',angle:30,dist:30,heightObj:'หอระฆัง'},
+    math:{ans:10*Math.sqrt(3),tol:0.5,formula:'h = d × tan θ',
+      steps:['h = 30 × tan 30°','h = 30 × (1/√3)','h = 10√3 ≈ 17.32 เมตร'],
+      given:'ระยะห่าง = 30 ม., มุมเงย = 30°', find:'ความสูงหอระฆัง'},
+    hints:['ใช้สูตร h = d × tan θ','tan 30° = 1/√3 ≈ 0.577','h = 30/√3 = 10√3 ≈ 17.32']
+  },
+  {
+    id:3, name:"THE HILLTOP ALTAR", nameTH:"แท่นบูชาบนเนินหิน", topic:"มุมเงย 60°",
+    intro:"แท่นบูชาอยู่บนยอดเนิน\nหาจุดวัดมุม แล้วคำนวณความสูงแท่น",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0],
+      [0,2,6,2,2,6,2,0,1,1,1,1,1,0,0,0],
+      [0,2,2,2,2,2,2,0,1,5,1,1,1,0,0,0],
+      [0,1,1,9,1,1,1,1,1,10,1,1,1,0,0,0],
+      [0,2,2,2,2,2,2,0,1,1,1,1,1,0,0,0],
+      [0,2,6,2,2,6,2,0,1,1,1,1,1,0,0,0],
+      [0,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:3,y:4},
+    measure:{type:'elevation',angle:60,dist:12,heightObj:'แท่นบูชา'},
+    math:{ans:12*Math.sqrt(3),tol:0.5,formula:'h = d × tan θ',
+      steps:['h = 12 × tan 60°','h = 12 × √3','h = 12√3 ≈ 20.78 เมตร'],
+      given:'ระยะห่าง = 12 ม., มุมเงย = 60°', find:'ความสูงแท่นบูชา'},
+    hints:['ใช้สูตร h = d × tan θ','tan 60° = √3 ≈ 1.732','h = 12 × √3 = 12√3 ≈ 20.78']
+  },
+  {
+    id:4, name:"THE WATCHTOWER CLIFF", nameTH:"หอคอยริมหน้าผา", topic:"มุมก้ม",
+    intro:"ปีนขึ้นหอคอยสูง\nมองลงไปยังรูปปั้น แล้วหาระยะห่าง",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,0],
+      [0,0,0,0,0,0,0,0,2,3,3,3,3,3,2,0],
+      [0,0,0,0,0,0,0,0,2,3,0,0,0,3,2,0],
+      [0,0,1,1,1,1,1,1,9,3,0,0,10,3,2,0],
+      [0,0,0,0,0,0,0,0,2,3,0,0,0,3,2,0],
+      [0,0,0,0,0,0,0,0,2,3,3,3,3,3,2,0],
+      [0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:2,y:4}, measureAt:{x:8,y:4},
+    measure:{type:'depression',angle:30,height:40,distObj:'รูปปั้นหิน'},
+    math:{ans:40*Math.sqrt(3),tol:0.6,formula:'d = h / tan θ',
+      steps:['d = 40 / tan 30°','d = 40 / (1/√3)','d = 40√3 ≈ 69.28 เมตร'],
+      given:'ความสูง = 40 ม., มุมก้ม = 30°', find:'ระยะห่างแนวราบ'},
+    hints:['มุมก้ม: d = h / tan θ','tan 30° = 1/√3','d = 40√3 ≈ 69.28']
+  },
+  {
+    id:5, name:"THE SURVEYOR'S EYE", nameTH:"สายตานักสำรวจ", topic:"ความสูงระดับสายตา",
+    intro:"ระวัง! ความสูงของกล้องวัดมุม\nต้องนำมาบวกด้วย",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,1,3,3,3,3,3,3,3,3,3,3,3,3,1,0],
+      [0,1,3,0,0,0,0,0,0,0,0,0,0,3,1,0],
+      [0,1,1,9,1,1,1,1,1,1,1,5,10,1,1,0],
+      [0,1,3,0,0,0,0,0,0,0,0,0,0,3,1,0],
+      [0,1,3,3,3,3,3,3,3,3,3,3,3,3,1,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:3,y:4},
+    measure:{type:'elevation_eye',angle:45,dist:24,eyeH:1.5,heightObj:'เสาหลัก'},
+    math:{ans:25.5,tol:0.5,formula:'H = d×tan θ + ระดับสายตา',
+      steps:['h (จากระดับสายตา) = 24 × tan 45° = 24','H = 24 + 1.5 = 25.5 เมตร'],
+      given:'ระยะห่าง = 24 ม., มุมเงย = 45°, ระดับสายตา = 1.5 ม.', find:'ความสูงทั้งหมดของเสา'},
+    hints:['H = d×tan θ + ระดับสายตา','ระดับสายตา = 1.5 ม.','H = 24×1 + 1.5 = 25.5']
+  },
+  {
+    id:6, name:"THE DEEP CHASM", nameTH:"เหวลึก", topic:"มุมก้ม หาความกว้าง",
+    intro:"เหวลึกขวางทาง\nหาความกว้างเหวเพื่อสร้างสะพาน!",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,2,2,2,2,0,0,0,0,0,2,2,2,2,0],
+      [0,2,2,2,2,2,0,4,4,4,0,2,2,2,2,0],
+      [0,1,1,1,9,2,0,4,4,4,0,2,10,1,1,0],
+      [0,2,2,2,2,2,0,4,4,4,0,2,2,2,2,0],
+      [0,2,2,2,2,2,0,0,0,0,0,2,2,2,2,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:4,y:4},
+    measure:{type:'depression',angle:45,height:54,distObj:'ปากถ้ำ'},
+    math:{ans:54,tol:0.5,formula:'d = h / tan θ',
+      steps:['d = 54 / tan 45°','d = 54 / 1','d = 54 เมตร'],
+      given:'ความสูง = 54 ม., มุมก้ม = 45°', find:'ความกว้างเหวในแนวราบ'},
+    hints:['d = h / tan θ','tan 45° = 1','d = 54 / 1 = 54'],
+    hasBridge:true
+  },
+  {
+    id:7, name:"THE MOVING OBSERVATION", nameTH:"เจดีย์โบราณ", topic:"วัด 2 ตำแหน่ง",
+    intro:"วัดมุมจาก 2 จุด แล้วตั้งสมการ\nหาความสูงเจดีย์",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,1,6,2,2,2,2,2,5,2,2,2,2,6,1,0],
+      [0,1,2,2,2,2,2,2,5,2,2,2,2,2,1,0],
+      [0,9,1,1,1,1,1,9,5,10,1,1,1,1,1,0],
+      [0,1,2,2,2,2,2,2,5,2,2,2,2,2,1,0],
+      [0,1,6,2,2,2,2,2,5,2,2,2,2,6,1,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:0,y:4},
+    measure:{type:'two_point',angle1:30,angle2:60,delta:20,heightObj:'เจดีย์'},
+    // Special: two measure points
+    measureAt2:{x:7,y:4},
+    math:{ans:10*Math.sqrt(3),tol:0.5,formula:'ระบบสมการ 2 สมการ',
+      steps:['จากจุด 2: h = x·tan60° = x√3','จากจุด 1: h = (x+20)·tan30°','x√3 = (x+20)/√3 → x=10','h = 10√3 ≈ 17.32 เมตร'],
+      given:'จุดที่ 1: มุม 30°, จุดที่ 2: มุม 60°, ห่างกัน 20 ม.', find:'ความสูงเจดีย์'},
+    hints:['วัดมุมจากทั้งสองจุด','ตั้งสมการ h=x·tan60° และ h=(x+20)·tan30°','แก้สมการ: x=10, h=10√3≈17.32']
+  },
+  {
+    id:8, name:"THE TWIN TOWERS", nameTH:"หอคอยคู่", topic:"มุมก้ม ความสูงต่างกัน",
+    intro:"มองจากยอดหอ A ไปยังยอดหอ B\nใช้มุมก้มหาความสูงของหอ B",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],
+      [0,2,5,2,2,2,2,2,2,2,2,5,2,2,2,0],
+      [0,2,5,2,2,2,2,2,2,2,2,5,2,2,2,0],
+      [0,2,9,1,1,1,1,1,1,1,1,5,10,2,2,0],
+      [0,2,5,2,2,2,2,2,2,2,2,5,2,2,2,0],
+      [0,2,5,2,2,2,2,2,2,2,2,5,2,2,2,0],
+      [0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:3,y:7}, measureAt:{x:2,y:4},
+    measure:{type:'tower_depression',angle:30,dist:30,heightA:50,heightObj:'ยอดหอ B'},
+    math:{ans:50-10*Math.sqrt(3),tol:0.6,formula:'hB = hA - d × tan θ',
+      steps:['Δh = 30 × tan 30° = 10√3 ≈ 17.32','hB = 50 - 10√3 ≈ 32.68 เมตร'],
+      given:'หอ A = 50 ม., ระยะห่าง = 30 ม., มุมก้ม = 30°', find:'ความสูงหอ B'},
+    hints:['Δh = d × tan θ (ผลต่างความสูง)','Δh = 30 × tan30° = 10√3','hB = 50 - 10√3 ≈ 32.68']
+  },
+  {
+    id:9, name:"THE HIDDEN TEMPLE", nameTH:"วิหารที่ซ่อนอยู่", topic:"สิ่งกีดขวาง เส้นสายตา",
+    intro:"กำแพงหินขวางทาง วิหารอยู่ด้านหลัง\nระยะรวม = 15+15 = 30 ม.",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],
+      [0,2,2,2,2,2,3,3,3,3,3,2,2,2,2,0],
+      [0,2,2,2,2,2,3,0,0,0,3,2,2,2,2,0],
+      [0,1,1,9,1,1,3,0,5,0,3,10,1,1,1,0],
+      [0,2,2,2,2,2,3,0,0,0,3,2,2,2,2,0],
+      [0,2,2,2,2,2,3,3,3,3,3,2,2,2,2,0],
+      [0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:4}, measureAt:{x:3,y:4},
+    measure:{type:'over_wall',angle:45,dist:30,wallH:10,heightObj:'วิหาร'},
+    math:{ans:30,tol:0.5,formula:'h = d_รวม × tan θ',
+      steps:['ระยะรวม = 15 + 15 = 30 ม.','h = 30 × tan 45°','h = 30 × 1 = 30 เมตร'],
+      given:'ระยะ = 15+15 = 30 ม., มุมเงย = 45°', find:'ความสูงวิหาร'},
+    hints:['ระยะรวมถึงวิหาร = 30 ม.','h = d × tan 45°','h = 30 × 1 = 30']
+  },
+  {
+    id:10, name:"THE FINAL CHAMBER", nameTH:"โถงสุดท้าย", topic:"รวมมุมเงย + มุมก้ม",
+    intro:"ด่านสุดท้าย! ใช้ทักษะทั้งหมด\nวัดทั้งมุมเงยและมุมก้มจากแท่นสูง 25 ม.",
+    grid:[
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+      [0,1,3,3,3,3,3,3,3,3,3,3,3,3,1,0],
+      [0,1,3,0,0,0,0,5,0,0,0,0,0,3,1,0],
+      [0,1,1,1,1,1,1,9,1,1,1,1,1,1,1,0],
+      [0,1,3,0,0,0,0,0,0,0,0,0,0,3,1,0],
+      [0,1,3,3,3,3,3,3,3,3,3,3,3,3,1,0],
+      [0,1,1,1,1,1,1,1,1,1,1,1,1,1,10],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ],
+    start:{x:1,y:7}, measureAt:{x:7,y:4},
+    measure:{type:'dual_angle',angleUp:30,angleDown:60,platform:25,heightObj:'เสาจารึก'},
+    math:{ans:100/3,tol:0.6,formula:'หลายขั้นตอน',
+      steps:['d = 25/tan60° = 25/√3','h_บน = d×tan30° = 25/3','H = 25 + 25/3 = 100/3 ≈ 33.33 เมตร'],
+      given:'แท่น = 25 ม., มุมก้ม = 60°, มุมเงย = 30°', find:'ความสูงทั้งหมดของเสาจารึก'},
+    hints:['หาระยะ d ก่อน: d = 25/tan60°','d = 25/√3','H = 25 + (d × tan30°) = 100/3 ≈ 33.33']
+  }
+];
+
+// ========== GAME STATE ==========
+let G = {
+  state: 'menu', // menu, levelselect, intro, playing, measuring, success
+  levelIdx: 0,
+  level: null,
+  player: {x:0, y:0, px:0, py:0, moving:false, facing:'right'},
+  goalOpen: false,
+  solved: false,
+  hintIdx: 0,
+  notebook: [],
+  completed: new Set(),
+  twoPointMeasured: 0, // for level 7
+  bridgeBuilt: false
+};
+
+// ========== CANVAS SETUP ==========
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const diagCanvas = document.getElementById('diagCanvas');
+const diagCtx = diagCanvas.getContext('2d');
+
+const TS = 48; // tile size
+const COLS = 16, ROWS = 9;
+
+// ========== RENDERING ==========
+const TILE_COLORS = {
+  0: null, // void - not drawn (uses bg)
+  1: '#c8b896', // floor
+  2: '#4a7a3a', // grass
+  3: '#5a4a6a', // wall
+  4: '#1a3a6a', // water
+  5: '#8a7060', // pillar
+  6: '#2a5a1a', // tree
+  9: '#c8a830', // measure point
+  10: '#6a4a2a', // goal locked
+  11: '#d4a843', // goal open
+};
+
+function drawTile(x, y, type) {
+  const px = x * TS, py = y * TS;
+  const c = TILE_COLORS[type];
+  if (!c) return;
+
+  ctx.fillStyle = c;
+  ctx.fillRect(px, py, TS, TS);
+
+  // Tile details
+  if (type === 1) { // floor - stone texture
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.fillRect(px, py+TS-3, TS, 3);
+    ctx.fillRect(px+TS-3, py, 3, TS);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(px+1, py+1, TS-4, 4);
+  } else if (type === 2) { // grass
+    ctx.fillStyle = '#3a6a2a';
+    for (let i=0;i<4;i++) {
+      ctx.fillRect(px+8+i*10, py+2, 2, 8);
+    }
+  } else if (type === 3) { // wall
+    ctx.fillStyle = '#3a3050';
+    ctx.fillRect(px, py, TS, 6);
+    ctx.fillRect(px, py, 6, TS);
+    ctx.fillStyle = '#7a6a8a';
+    ctx.fillRect(px+2, py+2, 4, 4);
+  } else if (type === 4) { // water
+    ctx.fillStyle = '#2a4a7a';
+    ctx.fillRect(px, py, TS, TS);
+    ctx.fillStyle = '#4a7aaa';
+    ctx.fillRect(px+4, py+8, 20, 4);
+    ctx.fillRect(px+20, py+22, 20, 4);
+    ctx.fillRect(px+6, py+34, 18, 4);
+  } else if (type === 5) { // pillar/object
+    ctx.fillStyle = '#6a5a4a';
+    ctx.beginPath();
+    ctx.arc(px+TS/2, py+TS/2, TS/2-4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#9a8a7a';
+    ctx.beginPath();
+    ctx.arc(px+TS/2, py+TS/2, TS/4, 0, Math.PI*2);
+    ctx.fill();
+  } else if (type === 6) { // tree
+    ctx.fillStyle = '#2a4a1a';
+    ctx.beginPath();
+    ctx.arc(px+TS/2, py+TS/2, TS/2-2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#4a7a2a';
+    ctx.beginPath();
+    ctx.arc(px+TS/2, py+TS/2, TS/3, 0, Math.PI*2);
+    ctx.fill();
+  } else if (type === 9) { // measure point - glowing
+    ctx.fillStyle = '#8a7020';
+    ctx.fillRect(px, py, TS, TS);
+    ctx.fillStyle = '#d4a843';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⬥', px+TS/2, py+TS/2);
+    // Glow
+    const grad = ctx.createRadialGradient(px+TS/2, py+TS/2, 2, px+TS/2, py+TS/2, TS/2);
+    grad.addColorStop(0, 'rgba(212,168,67,0.3)');
+    grad.addColorStop(1, 'rgba(212,168,67,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px, py, TS, TS);
+  } else if (type === 10 || type === 11) { // goal
+    ctx.fillStyle = type===10 ? '#3a2a1a' : '#5a4010';
+    ctx.fillRect(px, py, TS, TS);
+    // Door frame
+    ctx.strokeStyle = type===10 ? '#6a5a3a' : '#d4a843';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(px+4, py+4, TS-8, TS-8);
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = type===10 ? '#8a6a3a' : '#d4a843';
+    ctx.fillText(type===10 ? '🔒' : '🚪', px+TS/2, py+TS/2);
+  }
+}
+
+function drawBackground() {
+  // Sky
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  skyGrad.addColorStop(0, '#1a3a5a');
+  skyGrad.addColorStop(1, '#0d2510');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawPlayer() {
+  const p = G.player;
+  const px = p.px + TS/2, py = p.py + TS/2;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(px, py+10, 10, 4, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = '#c8a060';
+  ctx.beginPath();
+  ctx.ellipse(px, py+2, 8, 10, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#e8c090';
+  ctx.beginPath();
+  ctx.arc(px, py-10, 7, 0, Math.PI*2);
+  ctx.fill();
+
+  // Hat
+  ctx.fillStyle = '#8a6020';
+  ctx.beginPath();
+  ctx.ellipse(px, py-14, 10, 4, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillRect(px-6, py-20, 12, 8);
+  ctx.fillStyle = '#a07828';
+  ctx.fillRect(px-5, py-20, 10, 2);
+
+  // Arms
+  const armX = p.facing === 'right' ? 6 : -6;
+  ctx.fillStyle = '#c8a060';
+  ctx.beginPath();
+  ctx.ellipse(px+armX, py, 3, 7, p.facing==='right'?0.3:-0.3, 0, Math.PI*2);
+  ctx.fill();
+
+  // Direction indicator dot
+  ctx.fillStyle = '#d4a843';
+  ctx.beginPath();
+  ctx.arc(px + (p.facing==='right'?5:p.facing==='left'?-5:0),
+          py + (p.facing==='down'?5:p.facing==='up'?-5:0), 2, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function renderGame() {
+  if (!G.level) return;
+  const lv = G.level;
+
+  drawBackground();
+
+  // Draw tiles
+  for (let row=0; row<ROWS; row++) {
+    for (let col=0; col<COLS; col++) {
+      let t = lv.grid[row][col];
+      // If level 6 and bridge built, replace bridge tiles
+      if (G.bridgeBuilt && t === 4 && row === 4 && col >= 7 && col <= 10) t = 1;
+      if (G.goalOpen && t === 10) t = 11;
+      drawTile(col, row, t);
+    }
+  }
+
+  // For level 7: highlight second measure point
+  if (lv.id === 7) {
+    const mp2 = lv.measureAt2;
+    if (mp2 && G.twoPointMeasured === 0) {
+      // second point glows extra
+    }
+    // Draw labels
+    ctx.fillStyle = '#d4a843';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('จุด 1', 0*TS + TS/2, 4*TS - 4);
+    ctx.fillText('จุด 2', mp2.x*TS + TS/2, 4*TS - 4);
+  }
+
+  // Smooth player movement
+  const targetPx = G.player.x * TS;
+  const targetPy = G.player.y * TS;
+  G.player.px += (targetPx - G.player.px) * 0.25;
+  G.player.py += (targetPy - G.player.py) * 0.25;
+
+  drawPlayer();
+
+  // Near measure indicator
+  const atMeasure = isAtMeasure();
+  const btn = document.getElementById('measureBtn');
+  if (atMeasure) {
+    btn.classList.remove('disabled');
+    // Draw pulse ring
+    const mp = getMeasurePos();
+    ctx.strokeStyle = 'rgba(212,168,67,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mp.x*TS+TS/2, mp.y*TS+TS/2, TS/2+8+Math.sin(Date.now()/300)*4, 0, Math.PI*2);
+    ctx.stroke();
+  } else {
+    btn.classList.add('disabled');
+  }
+}
+
+// ========== GAME LOGIC ==========
+function getMeasurePos() {
+  const lv = G.level;
+  if (lv.id === 7) {
+    if (G.twoPointMeasured === 0) return lv.measureAt;
+    return lv.measureAt2;
+  }
+  return lv.measureAt;
+}
+
+function isAtMeasure() {
+  const lv = G.level;
+  if (!lv) return false;
+  const p = G.player;
+  if (lv.id === 7) {
+    const mp1 = lv.measureAt;
+    const mp2 = lv.measureAt2;
+    if (G.twoPointMeasured === 0 && p.x === mp1.x && p.y === mp1.y) return true;
+    if (G.twoPointMeasured === 1 && p.x === mp2.x && p.y === mp2.y) return true;
+    return false;
+  }
+  return p.x === lv.measureAt.x && p.y === lv.measureAt.y;
+}
+
+function canMove(nx, ny) {
+  if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return false;
+  const lv = G.level;
+  let t = lv.grid[ny][nx];
+  if (G.bridgeBuilt && t === 4 && ny === 4 && nx >= 7 && nx <= 10) return true;
+  if (G.goalOpen && t === 10) return true; // can walk to goal
+  // Walkable: 1, 2, 9, 11, (and 10 if goal open)
+  return [1,2,9].includes(t) || (G.goalOpen && t === 10) || t === 11;
+}
+
+function movePlayer(dx, dy) {
+  if (G.state !== 'playing') return;
+  const nx = G.player.x + dx;
+  const ny = G.player.y + dy;
+  if (canMove(nx, ny)) {
+    G.player.x = nx;
+    G.player.y = ny;
+    if (dx > 0) G.player.facing = 'right';
+    if (dx < 0) G.player.facing = 'left';
+    if (dy > 0) G.player.facing = 'down';
+    if (dy < 0) G.player.facing = 'up';
+
+    // Check if reached open goal
+    const t = G.level.grid[ny][nx];
+    if ((t === 10 && G.goalOpen) || t === 11) {
+      setTimeout(onLevelComplete, 400);
+    }
+  }
+}
+
+function onLevelComplete() {
+  G.completed.add(G.levelIdx);
+  G.state = 'success';
+  document.getElementById('successText').textContent = G.level.measure.type ?
+    getLevelSuccessText() : 'ยอดเยี่ยม! ไปด่านต่อไป!';
+  if (G.levelIdx >= LEVELS.length - 1) {
+    document.getElementById('nextBtn').textContent = '🏆 จบเกม!';
+  }
+  show('successPop');
+}
+
+function getLevelSuccessText() {
+  const texts = [
+    'ประตูวิหารเปิดออก!',
+    'ระฆังดังก้อง ทางเดินปรากฏ!',
+    'แท่นบูชาส่องแสง!',
+    'ทางออกจากหอคอยเปิดแล้ว!',
+    'เสาส่องแสงสว่าง!',
+    'สะพานโบราณปรากฏขึ้น!',
+    'เจดีย์ส่องแสง!',
+    'ประตูหอคอย B เปิด!',
+    'กำแพงเลื่อนเปิด!',
+    'คุณค้นพบความลับของวิหารแล้ว! 🏛️'
+  ];
+  return texts[G.levelIdx] || 'ถูกต้อง!';
+}
+
+// ========== MEASUREMENT SYSTEM ==========
+function tryMeasure() {
+  if (!isAtMeasure()) return;
+  openMeasure();
+}
+
+function openMeasure() {
+  const lv = G.level;
+  const m = lv.measure;
+  G.state = 'measuring';
+  G.hintIdx = -1;
+
+  // Fill info panel
+  document.getElementById('mTitle').textContent = `📐 ${lv.nameTH}`;
+
+  const givenEl = document.getElementById('mGiven');
+  givenEl.innerHTML = `<strong>โจทย์:</strong> ${lv.math.given}<br><strong>หา:</strong> ${lv.math.find}`;
+
+  const formulaEl = document.getElementById('mFormula');
+  formulaEl.textContent = `สูตร: ${lv.math.formula}`;
+
+  document.getElementById('answerUnit').textContent = 'เมตร';
+  document.getElementById('answerInput').value = '';
+  document.getElementById('answerFeedback').textContent = '';
+  document.getElementById('answerFeedback').className = '';
+  document.getElementById('hintText').textContent = '';
+
+  show('measureOverlay');
+  drawDiagram();
+  document.getElementById('answerInput').focus();
+}
+
+function closeMeasure() {
+  G.state = 'playing';
+  hide('measureOverlay');
+}
+
+function showHint() {
+  const hints = G.level.hints;
+  G.hintIdx = Math.min(G.hintIdx + 1, hints.length - 1);
+  document.getElementById('hintText').textContent = hints[G.hintIdx];
+}
+
+function checkAnswer() {
+  const val = parseFloat(document.getElementById('answerInput').value);
+  if (isNaN(val)) {
+    document.getElementById('answerFeedback').textContent = 'กรุณากรอกตัวเลข';
+    document.getElementById('answerFeedback').className = 'wrong';
+    return;
+  }
+
+  const math = G.level.math;
+  const diff = Math.abs(val - math.ans);
+
+  if (diff <= math.tol) {
+    // Correct!
+    document.getElementById('answerFeedback').textContent = `✓ ถูกต้อง! คำตอบ ≈ ${math.ans.toFixed(2)} เมตร`;
+    document.getElementById('answerFeedback').className = 'correct';
+
+    // Add to notebook
+    G.notebook.push({
+      level: G.levelIdx + 1,
+      name: G.level.nameTH,
+      given: G.level.math.given,
+      answer: `${val} ≈ ${math.ans.toFixed(2)} เมตร`
+    });
+
+    setTimeout(() => {
+      hide('measureOverlay');
+      G.goalOpen = true;
+      G.solved = true;
+      G.state = 'playing';
+
+      if (G.level.hasBridge) G.bridgeBuilt = true;
+
+      if (G.level.id === 7 && G.twoPointMeasured === 0) {
+        G.twoPointMeasured = 1;
+        G.goalOpen = false;
+        G.solved = false;
+        document.getElementById('hudObjective').textContent = 'ยอดเยี่ยม! ตอนนี้เดินไปวัดจากจุดที่ 2 (⬥)';
+        return;
+      }
+
+      document.getElementById('hudObjective').textContent = 'ถูกต้อง! เดินไปยังประตู 🚪 เพื่อผ่านด่าน';
+      show('successPop');
+      document.getElementById('successText').textContent = getLevelSuccessText();
+    }, 800);
+  } else {
+    document.getElementById('answerFeedback').textContent = `✗ ยังไม่ถูก ลองใหม่ (เฉลย: ${math.steps[math.steps.length-1]})`;
+    document.getElementById('answerFeedback').className = 'wrong';
+  }
+}
+
+// ========== DIAGRAM DRAWING ==========
+function drawDiagram() {
+  const lv = G.level;
+  const m = lv.measure;
+  const dc = diagCtx;
+  const W = diagCanvas.width, H = diagCanvas.height;
+
+  dc.clearRect(0, 0, W, H);
+
+  // Background
+  const bg = dc.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a1a10');
+  bg.addColorStop(1, '#050d08');
+  dc.fillStyle = bg;
+  dc.fillRect(0, 0, W, H);
+
+  // Draw diagram based on type
+  if (m.type === 'elevation' || m.type === 'elevation_eye' || m.type === 'over_wall') {
+    drawElevationDiagram(dc, m, lv, W, H);
+  } else if (m.type === 'depression' || m.type === 'tower_depression') {
+    drawDepressionDiagram(dc, m, lv, W, H);
+  } else if (m.type === 'two_point') {
+    drawTwoPointDiagram(dc, m, lv, W, H);
+  } else if (m.type === 'dual_angle') {
+    drawDualAngleDiagram(dc, m, lv, W, H);
+  }
+}
+
+function drawElevationDiagram(dc, m, lv, W, H) {
+  const groundY = H - 80;
+  const baseX = 100;
+  const topX = baseX;
+  const dist = m.dist || 20;
+  const angleDeg = m.angle || 45;
+  const h = dist * Math.tan(angleDeg * Math.PI/180);
+  const scale = Math.min((H - 120) / h, (W - 220) / dist) * 0.8;
+  const dPx = dist * scale;
+  const hPx = h * scale;
+
+  const personX = baseX;
+  const personY = groundY;
+  const objBaseX = baseX + dPx;
+  const objTopY = groundY - hPx;
+
+  // Ground line
+  dc.strokeStyle = '#5a7a3a';
+  dc.lineWidth = 3;
+  dc.beginPath();
+  dc.moveTo(40, groundY);
+  dc.lineTo(W - 40, groundY);
+  dc.stroke();
+
+  // Object (vertical line - pillar/tower)
+  dc.strokeStyle = '#a08060';
+  dc.lineWidth = 4;
+  dc.beginPath();
+  dc.moveTo(objBaseX, groundY);
+  dc.lineTo(objBaseX, objTopY);
+  dc.stroke();
+
+  // Object decoration
+  dc.fillStyle = '#c0a080';
+  dc.fillRect(objBaseX - 8, objTopY - 8, 16, 16);
+  dc.fillRect(objBaseX - 12, groundY - 20, 24, 20);
+
+  // Eye level line (if applicable)
+  let eyeY = personY;
+  if (m.type === 'elevation_eye' && m.eyeH) {
+    const eyeHpx = m.eyeH * scale;
+    eyeY = personY - eyeHpx;
+    dc.strokeStyle = '#3a5a8a';
+    dc.lineWidth = 1;
+    dc.setLineDash([4, 4]);
+    dc.beginPath();
+    dc.moveTo(personX - 20, eyeY);
+    dc.lineTo(personX + 20, eyeY);
+    dc.stroke();
+    dc.setLineDash([]);
+    dc.fillStyle = '#5a8aaa';
+    dc.font = '11px sans-serif';
+    dc.textAlign = 'right';
+    dc.fillText(`${m.eyeH} ม.`, personX - 22, eyeY + 4);
+  }
+
+  // Sight line
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(personX, eyeY);
+  dc.lineTo(objBaseX, objTopY);
+  dc.stroke();
+
+  // Horizontal dashed
+  dc.strokeStyle = '#5a9c3a';
+  dc.lineWidth = 1.5;
+  dc.setLineDash([6, 4]);
+  dc.beginPath();
+  dc.moveTo(personX, eyeY);
+  dc.lineTo(objBaseX, eyeY);
+  dc.stroke();
+
+  // Vertical dashed
+  dc.strokeStyle = '#5a7aaa';
+  dc.setLineDash([6, 4]);
+  dc.beginPath();
+  dc.moveTo(objBaseX, eyeY);
+  dc.lineTo(objBaseX, objTopY);
+  dc.stroke();
+  dc.setLineDash([]);
+
+  // Angle arc
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.arc(personX, eyeY, 30, -angleDeg*Math.PI/180, 0);
+  dc.stroke();
+
+  // Angle label
+  dc.fillStyle = '#d4a843';
+  dc.font = 'bold 15px Georgia';
+  dc.textAlign = 'center';
+  dc.fillText(`${angleDeg}°`, personX + 44, eyeY - 14);
+
+  // Distance label
+  dc.fillStyle = '#90cc70';
+  dc.font = '13px Georgia';
+  dc.textAlign = 'center';
+  dc.fillText(`d = ${dist} ม.`, personX + dPx/2, groundY + 22);
+
+  // Height label (unknown)
+  dc.fillStyle = '#5a9aff';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'left';
+  dc.fillText('h = ?', objBaseX + 10, groundY - hPx/2);
+
+  // Person figure
+  drawPersonFig(dc, personX, personY);
+
+  // Object label
+  dc.fillStyle = '#c0a080';
+  dc.font = '12px sans-serif';
+  dc.textAlign = 'center';
+  dc.fillText(m.heightObj, objBaseX, objTopY - 16);
+
+  // Steps on right
+  drawSteps(dc, lv, W, H);
+}
+
+function drawDepressionDiagram(dc, m, lv, W, H) {
+  const platformY = 80;
+  const groundY = H - 80;
+  const h = m.height || 40;
+  const angleDeg = m.angle || 30;
+  const dist = h / Math.tan(angleDeg * Math.PI/180);
+  const scale = Math.min((H - 180) / h, (W - 220) / dist) * 0.75;
+  const dPx = dist * scale;
+  const hPx = h * scale;
+
+  const towerX = 90;
+  const towerTopY = platformY + 20;
+  const towerBaseY = towerTopY + hPx;
+  const objX = towerX + dPx;
+
+  // Tower structure
+  dc.fillStyle = '#5a4a3a';
+  dc.fillRect(towerX - 15, towerTopY, 30, hPx);
+  dc.fillStyle = '#7a6a5a';
+  dc.fillRect(towerX - 20, towerTopY - 10, 40, 14);
+
+  // Ground
+  dc.strokeStyle = '#5a7a3a';
+  dc.lineWidth = 3;
+  dc.beginPath();
+  dc.moveTo(40, towerBaseY);
+  dc.lineTo(W - 100, towerBaseY);
+  dc.stroke();
+
+  // Object at base
+  dc.fillStyle = '#8a7a6a';
+  dc.fillRect(objX - 10, towerBaseY - 25, 20, 25);
+  dc.fillStyle = '#a09080';
+  dc.beginPath();
+  dc.arc(objX, towerBaseY - 28, 10, 0, Math.PI*2);
+  dc.fill();
+
+  // Horizontal from tower top
+  dc.strokeStyle = '#5a9c3a';
+  dc.lineWidth = 1.5;
+  dc.setLineDash([6,4]);
+  dc.beginPath();
+  dc.moveTo(towerX, towerTopY + 20);
+  dc.lineTo(objX, towerTopY + 20);
+  dc.stroke();
+  dc.setLineDash([]);
+
+  // Sight line (depression)
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(towerX, towerTopY + 20);
+  dc.lineTo(objX, towerBaseY);
+  dc.stroke();
+
+  // Vertical dashed
+  dc.strokeStyle = '#5a7aaa';
+  dc.lineWidth = 1.5;
+  dc.setLineDash([6,4]);
+  dc.beginPath();
+  dc.moveTo(towerX, towerTopY + 20);
+  dc.lineTo(towerX, towerBaseY);
+  dc.stroke();
+  dc.setLineDash([]);
+
+  // Angle arc (depression - below horizontal)
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.arc(towerX, towerTopY + 20, 30, 0, angleDeg*Math.PI/180);
+  dc.stroke();
+
+  // Labels
+  dc.fillStyle = '#d4a843';
+  dc.font = 'bold 15px Georgia';
+  dc.textAlign = 'left';
+  dc.fillText(`${angleDeg}°`, towerX + 36, towerTopY + 36);
+
+  dc.fillStyle = '#5a9aff';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'center';
+  dc.fillText('d = ?', towerX + dPx/2, towerBaseY + 22);
+
+  dc.fillStyle = '#90cc70';
+  dc.font = '13px Georgia';
+  dc.fillText(`h = ${m.height} ม.`, towerX - 42, towerTopY + 20 + hPx/2);
+
+  // Person at top
+  drawPersonFig(dc, towerX, towerTopY + 10);
+
+  drawSteps(dc, lv, W, H);
+}
+
+function drawTwoPointDiagram(dc, m, lv, W, H) {
+  const groundY = H - 70;
+  const angle1 = m.angle1 || 30;
+  const angle2 = m.angle2 || 60;
+  const delta = m.delta || 20;
+  // h = x·tan60, h = (x+20)·tan30 → x=10
+  const x = delta / (Math.tan(angle2*Math.PI/180) / Math.tan(angle1*Math.PI/180) - 1);
+  const h = x * Math.tan(angle2 * Math.PI/180);
+  const scale = Math.min((H - 130) / h, (W - 240) / (x + delta)) * 0.75;
+  const xPx = x * scale, deltaPx = delta * scale, hPx = h * scale;
+
+  const pt2X = 100, pt1X = pt2X + deltaPx;
+  const towerX = pt2X - xPx;
+  const topY = groundY - hPx;
+
+  // Tower
+  dc.fillStyle = '#5a4a3a';
+  dc.fillRect(towerX - 10, topY, 20, hPx);
+  dc.fillStyle = '#9a8060';
+  dc.fillRect(towerX - 14, topY - 10, 28, 12);
+
+  // Ground
+  dc.strokeStyle = '#5a7a3a';
+  dc.lineWidth = 3;
+  dc.beginPath();
+  dc.moveTo(20, groundY);
+  dc.lineTo(W - 100, groundY);
+  dc.stroke();
+
+  // Sight lines
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(pt1X, groundY);
+  dc.lineTo(towerX, topY);
+  dc.stroke();
+
+  dc.strokeStyle = '#5ad4c0';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(pt2X, groundY);
+  dc.lineTo(towerX, topY);
+  dc.stroke();
+
+  // Horizontal dashed
+  dc.strokeStyle = '#5a9c3a';
+  dc.lineWidth = 1;
+  dc.setLineDash([5,4]);
+  dc.beginPath();
+  dc.moveTo(pt1X, groundY);
+  dc.lineTo(towerX, groundY);
+  dc.stroke();
+  dc.setLineDash([]);
+
+  // Angle arcs
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 1.5;
+  dc.beginPath();
+  dc.arc(pt1X, groundY, 25, -angle1*Math.PI/180, 0);
+  dc.stroke();
+  dc.fillStyle = '#d4a843';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'center';
+  dc.fillText(`${angle1}°`, pt1X + 32, groundY - 10);
+
+  dc.strokeStyle = '#5ad4c0';
+  dc.lineWidth = 1.5;
+  dc.beginPath();
+  dc.arc(pt2X, groundY, 25, -angle2*Math.PI/180, 0);
+  dc.stroke();
+  dc.fillStyle = '#5ad4c0';
+  dc.fillText(`${angle2}°`, pt2X + 36, groundY - 20);
+
+  // Delta label
+  dc.fillStyle = '#90cc70';
+  dc.font = '12px Georgia';
+  dc.textAlign = 'center';
+  dc.fillText(`${delta} ม.`, pt2X + deltaPx/2, groundY + 18);
+
+  // Height label
+  dc.fillStyle = '#5a9aff';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'left';
+  dc.fillText('h = ?', towerX + 14, groundY - hPx/2);
+
+  // Person figs
+  drawPersonFig(dc, pt1X, groundY - 5);
+  drawPersonFig(dc, pt2X, groundY - 5);
+
+  // Labels
+  dc.fillStyle = '#d4a843';
+  dc.font = '11px sans-serif';
+  dc.textAlign = 'center';
+  dc.fillText('จุดที่ 1', pt1X, groundY + 32);
+  dc.fillStyle = '#5ad4c0';
+  dc.fillText('จุดที่ 2', pt2X, groundY + 32);
+
+  drawSteps(dc, lv, W, H);
+}
+
+function drawDualAngleDiagram(dc, m, lv, W, H) {
+  const platform = m.platform || 25;
+  const aUp = m.angleUp || 30;
+  const aDown = m.angleDown || 60;
+  const dist = platform / Math.tan(aDown * Math.PI/180);
+  const hUp = dist * Math.tan(aUp * Math.PI/180);
+  const H_total = platform + hUp;
+  const scale = Math.min((H - 130) / H_total, (W - 220) / (dist + 60)) * 0.75;
+
+  const platX = 90;
+  const groundY = H - 70;
+  const platY = groundY - platform * scale;
+  const pillarX = platX + dist * scale;
+  const pillarBaseY = groundY;
+  const pillarTopY = groundY - H_total * scale;
+
+  // Pillar
+  dc.fillStyle = '#5a4a3a';
+  dc.fillRect(pillarX - 8, pillarTopY, 16, H_total * scale);
+  dc.fillStyle = '#9a8060';
+  dc.fillRect(pillarX - 12, pillarTopY - 8, 24, 10);
+
+  // Platform/tower
+  dc.fillStyle = '#5a4a6a';
+  dc.fillRect(platX - 20, platY, 40, platform * scale);
+  dc.fillStyle = '#7a6a8a';
+  dc.fillRect(platX - 24, platY - 8, 48, 10);
+
+  // Ground
+  dc.strokeStyle = '#5a7a3a';
+  dc.lineWidth = 3;
+  dc.beginPath();
+  dc.moveTo(20, groundY);
+  dc.lineTo(W - 60, groundY);
+  dc.stroke();
+
+  // Person on platform
+  drawPersonFig(dc, platX, platY - 5);
+
+  // Horizontal from platform level
+  dc.strokeStyle = '#5a9c3a';
+  dc.lineWidth = 1;
+  dc.setLineDash([5,4]);
+  dc.beginPath();
+  dc.moveTo(platX, platY);
+  dc.lineTo(pillarX, platY);
+  dc.stroke();
+  dc.setLineDash([]);
+
+  // Sight line up
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(platX, platY);
+  dc.lineTo(pillarX, pillarTopY);
+  dc.stroke();
+
+  // Sight line down
+  dc.strokeStyle = '#5ad4aa';
+  dc.lineWidth = 2;
+  dc.beginPath();
+  dc.moveTo(platX, platY);
+  dc.lineTo(pillarX, pillarBaseY);
+  dc.stroke();
+
+  // Angle arcs
+  dc.strokeStyle = '#d4a843';
+  dc.lineWidth = 1.5;
+  dc.beginPath();
+  dc.arc(platX, platY, 28, -aUp*Math.PI/180, 0);
+  dc.stroke();
+  dc.fillStyle = '#d4a843';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'left';
+  dc.fillText(`${aUp}°↑`, platX + 32, platY - 8);
+
+  dc.strokeStyle = '#5ad4aa';
+  dc.lineWidth = 1.5;
+  dc.beginPath();
+  dc.arc(platX, platY, 28, 0, aDown*Math.PI/180);
+  dc.stroke();
+  dc.fillStyle = '#5ad4aa';
+  dc.fillText(`${aDown}°↓`, platX + 32, platY + 20);
+
+  // Labels
+  dc.fillStyle = '#90cc70';
+  dc.font = '12px Georgia';
+  dc.textAlign = 'right';
+  dc.fillText(`${platform} ม.`, platX - 26, platY + platform*scale/2);
+
+  dc.fillStyle = '#5a9aff';
+  dc.font = 'bold 13px Georgia';
+  dc.textAlign = 'left';
+  dc.fillText('H = ?', pillarX + 12, groundY - H_total*scale/2);
+
+  drawSteps(dc, lv, W, H);
+}
+
+function drawSteps(dc, lv, W, H) {
+  const steps = lv.math.steps;
+  const startY = H - (steps.length * 18) - 10;
+  dc.fillStyle = 'rgba(0,10,0,0.7)';
+  dc.fillRect(0, startY - 8, W, steps.length * 18 + 16);
+  dc.fillStyle = '#90cc70';
+  dc.font = '12px monospace';
+  dc.textAlign = 'left';
+  steps.forEach((s, i) => {
+    dc.fillText(s, 10, startY + i * 18);
+  });
+}
+
+function drawPersonFig(dc, x, y) {
+  // Simple person icon
+  dc.fillStyle = '#c8a060';
+  dc.beginPath();
+  dc.arc(x, y - 14, 6, 0, Math.PI*2);
+  dc.fill();
+  dc.fillStyle = '#a08040';
+  dc.fillRect(x - 5, y - 8, 10, 12);
+  // Hat
+  dc.fillStyle = '#7a5020';
+  dc.beginPath();
+  dc.ellipse(x, y - 18, 8, 3, 0, 0, Math.PI*2);
+  dc.fill();
+}
+
+// ========== UI HELPERS ==========
+function show(id) { document.getElementById(id).classList.add('show'); }
+function hide(id) { document.getElementById(id).classList.remove('show'); }
+
+function showMenu() {
+  G.state = 'menu';
+  hide('hud');
+  hide('measureOverlay');
+  hide('successPop');
+  hide('introPop');
+  show('menuScreen');
+  hide('levelScreen');
+}
+
+function goLevelSelect() {
+  hide('menuScreen');
+  buildLevelGrid();
+  show('levelScreen');
+}
+
+function buildLevelGrid() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'lvl-btn' + (G.completed.has(i) ? ' done' : '');
+    btn.innerHTML = `<strong>${lv.id}</strong><br><span style="font-size:10px">${lv.nameTH}</span>`;
+    btn.onclick = () => loadLevel(i);
+    grid.appendChild(btn);
+  });
+}
+
+function loadLevel(idx) {
+  G.levelIdx = idx;
+  G.level = LEVELS[idx];
+  G.goalOpen = false;
+  G.solved = false;
+  G.hintIdx = -1;
+  G.twoPointMeasured = 0;
+  G.bridgeBuilt = false;
+
+  // Set player start
+  const s = G.level.start;
+  G.player = {x: s.x, y: s.y, px: s.x * TS, py: s.y * TS, facing: 'right'};
+
+  // Update HUD
+  document.getElementById('hudLevelNum').textContent = `ด่าน ${idx+1}/10`;
+  document.getElementById('hudLevelName').textContent = G.level.name;
+  document.getElementById('hudObjective').textContent = `เดินไปยังจุดวัดมุม (⬥) แล้วกด SPACE`;
+
+  hide('menuScreen');
+  hide('levelScreen');
+  hide('successPop');
+  hide('measureOverlay');
+
+  show('hud');
+  show('introPop');
+
+  document.getElementById('introLvlNum').textContent = `ด่านที่ ${idx + 1}`;
+  document.getElementById('introName').textContent = G.level.name;
+  document.getElementById('introTopic').textContent = `📚 ${G.level.topic}`;
+  document.getElementById('introText').textContent = G.level.intro;
+}
+
+function startPlay() {
+  hide('introPop');
+  G.state = 'playing';
+}
+
+function nextLevel() {
+  hide('successPop');
+  if (G.levelIdx >= LEVELS.length - 1) {
+    showMenu();
+    return;
+  }
+  loadLevel(G.levelIdx + 1);
+}
+
+function showNotebook() {
+  const entries = document.getElementById('nbEntries');
+  if (G.notebook.length === 0) {
+    entries.innerHTML = '<div style="color:#5a7a4a;font-size:13px">ยังไม่มีข้อมูล เมื่อแก้โจทย์ได้จะบันทึกที่นี่</div>';
+  } else {
+    entries.innerHTML = G.notebook.map(e =>
+      `<div class="nb-entry"><strong>ด่าน ${e.level}: ${e.name}</strong><br>โจทย์: ${e.given}<br>คำตอบ: ${e.answer}</div>`
+    ).join('');
+  }
+  show('notebookPop');
+}
+
+function closeNotebook() { hide('notebookPop'); }
+
+function showHowToPlay() {
+  alert('วิธีเล่น Temple Surveyor\n\n1. ใช้ ↑↓←→ หรือ WASD เดินตัวละคร\n2. เดินไปยังจุด ⬥ สีทอง\n3. กด SPACE หรือปุ่ม "วัดมุม"\n4. อ่านข้อมูลจากแผนภาพ แล้วคำนวณ\n5. พิมพ์คำตอบ (เป็นตัวเลข) แล้วกด Enter\n6. ถ้าถูก ประตูจะเปิด เดินไปยังประตู 🚪\n\nสูตรหลัก:\ntan θ = ด้านตรงข้าม / ด้านประชิด\nh = d × tan θ\nd = h / tan θ');
+}
+
+// ========== INPUT HANDLING ==========
+const keys = {};
+document.addEventListener('keydown', e => {
+  if (G.state === 'measuring') {
+    if (e.key === 'Enter') checkAnswer();
+    if (e.key === 'Escape') closeMeasure();
+    return;
+  }
+  if (G.state !== 'playing') return;
+
+  const moveMap = {
+    'ArrowUp':'up','ArrowDown':'down','ArrowLeft':'left','ArrowRight':'right',
+    'w':'up','s':'down','a':'left','d':'right',
+    'W':'up','S':'down','A':'left','D':'right'
+  };
+  const dir = moveMap[e.key];
+  if (dir) {
+    e.preventDefault();
+    if (!keys[dir]) {
+      keys[dir] = true;
+      const dx = dir==='left'?-1:dir==='right'?1:0;
+      const dy = dir==='up'?-1:dir==='down'?1:0;
+      movePlayer(dx, dy);
+    }
+  }
+  if (e.key === ' ' || e.key === 'Space') {
+    e.preventDefault();
+    tryMeasure();
+  }
+});
+document.addEventListener('keyup', e => {
+  const moveMap = {
+    'ArrowUp':'up','ArrowDown':'down','ArrowLeft':'left','ArrowRight':'right',
+    'w':'up','s':'down','a':'left','d':'right',
+    'W':'up','S':'down','A':'left','D':'right'
+  };
+  delete keys[moveMap[e.key]];
+});
+
+// Answer input enter key
+document.getElementById('answerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkAnswer();
+});
+
+// ========== GAME LOOP ==========
+let animT = 0;
+function gameLoop(ts) {
+  animT = ts;
+  if (G.state === 'playing') {
+    renderGame();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+// Start
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
